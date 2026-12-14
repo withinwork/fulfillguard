@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fulfillguard"
-version = "0.1.0"
+version = "0.2.0"
 description = "Open-source 3PL and parcel invoice audit engine: AI schema mapping + deterministic rate-card math + dispute memo generator."
 readme = "README.md"
 license = "MIT"

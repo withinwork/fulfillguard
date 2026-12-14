@@ -1,0 +1,6 @@
+Invoice ID,Date,Warehouse,Order Number,Tracking Number,Fee Type,Description,Quantity,Rate,Total
+SH-801,2026-11-10,US-EAST-1,#1004,1ZSH0004,First Pick,Rate drifted above contract,1,2.85,2.85
+SH-802,2026-11-12,US-EAST-1,#1002,,First Pick,Cancelled order charge,1,2.50,2.50
+SH-803,2026-11-15,US-EAST-1,#1006,1ZSH0006,First Pick,Clean pick,1,2.50,2.50
+SH-804,2026-11-15,US-EAST-1,#1006,1ZSH0006,Box Fee,Clean pack fee,1,0.35,0.35
+SH-805,2026-11-30,US-EAST-1,,,Monthly Minimum,Waiver threshold missed,1,500.00,500.00

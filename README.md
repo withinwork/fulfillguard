@@ -22,7 +22,34 @@ FulfillGuard separates **perception** from **reconciliation**:
 
 ---
 
-## Audit Rules (v0.1)
+## Built-in 3PL & Carrier Presets (v0.2)
+
+FulfillGuard auto-detects (`--preset auto`, default) or explicitly loads presets for major 3PL and parcel exports:
+
+| Preset | Format Supported | Real-World Quirks Handled |
+| :--- | :--- | :--- |
+| `shipbob` | ShipBob *Finances → Transactions* CSV | `Charge For Date` ranges (`YYYY-MM-DD - YYYY-MM-DD`), negative `Credit` rows, `Store Order ID` mapping |
+| `shiphero` | ShipHero *3PL Billing → Invoices* CSV | `Order Number`, `First Pick` / `Additional Pick` / `Box Fee` / `Label Cost` fee schedules |
+| `extensiv` | Extensiv (3PL Central) *Billing Manager* CSV | `Charge Label`, `Confirmed Date`, `Reference Number`, `Total Charge` |
+| `fedex` | FedEx Billing Online (FBO) CSV | Quoted fields, `MMM-DD-YYYY` dates (`NOV-30-2026`), spaced negative credits (`" -4.65"`), `Service Type` fallback |
+| `ups` | UPS Billing Center (Headered CSV) | Multi-row per tracking number (`Transportation Charge`, `Fuel Surcharge`, `Residential Surcharge`, `Shipping Charge Correction`) without false duplicate flags |
+
+```bash
+# List all built-in presets and signature headers
+fulfillguard presets
+
+# Audit a ShipBob or FedEx export directly (auto-detected or forced via --preset)
+fulfillguard audit \
+  --rate-card examples/rate_card_sample.json \
+  --invoice examples/presets/shipbob_transactions_sample.csv \
+  --orders examples/shopify_orders_sample.csv \
+  --storage examples/storage_daily_sample.csv \
+  --preset shipbob
+```
+
+---
+
+## Audit Rules
 
 | Rule ID | What It Catches |
 | :--- | :--- |
@@ -114,7 +141,7 @@ fulfillguard infer-map --csv unknown_3pl_export.csv --llm --out mapping.json
 
 ## AI Agent (MCP) & n8n Integrations
 
-- **MCP Server (stdio JSON-RPC 2.0)**: Run `fulfillguard mcp` to expose `audit_3pl_invoice` and `infer_csv_mapping` tools to Claude Desktop, Cursor, or custom agent hosts.
+- **MCP Server (stdio JSON-RPC 2.0)**: Run `fulfillguard mcp` to expose `audit_3pl_invoice`, `infer_csv_mapping`, and `list_vendor_presets` tools to Claude Desktop, Cursor, or custom agent hosts.
 - **n8n Workflow**: Import [`integrations/n8n/fulfillguard_monthly_audit.json`](./integrations/n8n/fulfillguard_monthly_audit.json) and follow [`integrations/n8n/README.md`](./integrations/n8n/README.md).
 
 ---

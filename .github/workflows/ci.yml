@@ -21,5 +21,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Run unit and integration tests
         run: PYTHONPATH=src python -m unittest discover -s tests -v
-      - name: Smoke test CLI demo
-        run: PYTHONPATH=src python -m fulfillguard.cli demo --json > /dev/null
+      - name: Smoke test CLI demo and presets
+        run: |
+          PYTHONPATH=src python -m fulfillguard.cli demo --json > /dev/null
+          PYTHONPATH=src python -m fulfillguard.cli presets --json > /dev/null

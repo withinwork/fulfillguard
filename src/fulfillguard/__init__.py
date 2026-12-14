@@ -11,8 +11,15 @@ from .models import (
     SkuSpec,
     StorageSnapshot,
 )
+from .presets import (
+    VendorPreset,
+    detect_preset,
+    get_preset,
+    list_presets,
+    resolve_preset_mapping,
+)
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "__version__",
@@ -24,5 +31,10 @@ __all__ = [
     "RateCard",
     "SkuSpec",
     "StorageSnapshot",
+    "VendorPreset",
     "audit_invoice",
+    "detect_preset",
+    "get_preset",
+    "list_presets",
+    "resolve_preset_mapping",
 ]

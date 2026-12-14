@@ -19,6 +19,7 @@ from .loaders import (
     parse_date,
 )
 from .mapper import infer_column_mapping
+from .presets import PRESETS, detect_preset, list_presets, resolve_preset_mapping
 from .reporter import render_credit_memo_markdown, write_audit_outputs
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -34,11 +35,17 @@ TOOLS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "rate_card_path": {"type": "string", "description": "Path to JSON rate card."},
-                "invoice_csv_path": {"type": "string", "description": "Path to 3PL invoice CSV."},
+                "invoice_csv_path": {"type": "string", "description": "Path to 3PL/carrier invoice CSV."},
                 "orders_csv_path": {"type": "string", "description": "Optional storefront/Shopify orders CSV."},
                 "sku_catalog_csv_path": {"type": "string", "description": "Optional SKU weights/dimensions CSV."},
                 "storage_csv_path": {"type": "string", "description": "Optional daily storage snapshot CSV."},
                 "mapping_path": {"type": "string", "description": "Optional MappingSpec JSON path."},
+                "preset": {
+                    "type": "string",
+                    "enum": ["auto", "none", *sorted(PRESETS.keys())],
+                    "default": "auto",
+                    "description": "Optional built-in vendor CSV preset.",
+                },
                 "audit_date": {"type": "string", "description": "Optional YYYY-MM-DD audit reference date."},
                 "out_dir": {"type": "string", "description": "Optional directory to write JSON/CSV/Markdown artifacts."},
             },
@@ -47,7 +54,7 @@ TOOLS: list[dict[str, Any]] = [
     },
     {
         "name": "infer_csv_mapping",
-        "description": "Infer canonical column mapping from a raw 3PL invoice or storefront orders CSV.",
+        "description": "Infer canonical column mapping from a raw 3PL/carrier invoice or storefront orders CSV.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -57,9 +64,19 @@ TOOLS: list[dict[str, Any]] = [
                     "enum": ["invoice", "orders"],
                     "default": "invoice",
                 },
+                "preset": {
+                    "type": "string",
+                    "enum": ["auto", "none", *sorted(PRESETS.keys())],
+                    "default": "auto",
+                },
             },
             "required": ["csv_path"],
         },
+    },
+    {
+        "name": "list_vendor_presets",
+        "description": "List all built-in 3PL and parcel carrier CSV presets (ShipBob, ShipHero, Extensiv, FedEx, UPS).",
+        "inputSchema": {"type": "object", "properties": {}},
     },
 ]
 
@@ -72,8 +89,12 @@ def _execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             if arguments.get("mapping_path")
             else None
         )
+        preset = str(arguments.get("preset", "auto"))
         lines, used_spec = load_invoice_csv(
-            arguments["invoice_csv_path"], rate_card=rate_card, mapping=mapping
+            arguments["invoice_csv_path"],
+            rate_card=rate_card,
+            mapping=mapping,
+            preset=preset,
         )
         orders = (
             load_orders_csv(arguments["orders_csv_path"])
@@ -118,16 +139,33 @@ def _execute_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     if name == "infer_csv_mapping":
         csv_path = Path(arguments["csv_path"])
         schema_kind = arguments.get("schema_kind", "invoice")
+        preset = str(arguments.get("preset", "auto"))
         with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
             reader = csv.DictReader(f)
             headers = reader.fieldnames or []
-        spec = infer_column_mapping(headers, schema_kind=schema_kind)
+        if schema_kind == "invoice" and preset != "none":
+            if preset == "auto":
+                detected = detect_preset(headers)
+                spec = (
+                    resolve_preset_mapping(detected.name, headers)
+                    if detected is not None
+                    else infer_column_mapping(headers, schema_kind="invoice")
+                )
+            else:
+                spec = resolve_preset_mapping(preset, headers)
+        else:
+            spec = infer_column_mapping(headers, schema_kind=schema_kind)
         payload = {
             "source": spec.source,
             "column_map": spec.column_map,
+            "fee_code_map": spec.fee_code_map,
             "confidence": spec.confidence,
             "warnings": spec.warnings,
         }
+        return {"content": [{"type": "text", "text": json.dumps(payload, indent=2)}], "isError": False}
+
+    if name == "list_vendor_presets":
+        payload = {"presets": [p.to_dict() for p in list_presets()]}
         return {"content": [{"type": "text", "text": json.dumps(payload, indent=2)}], "isError": False}
 
     return {
@@ -149,7 +187,7 @@ def handle_jsonrpc_request(request: dict[str, Any]) -> dict[str, Any] | None:
         result = {
             "protocolVersion": PROTOCOL_VERSION,
             "capabilities": {"tools": {"listChanged": False}},
-            "serverInfo": {"name": "fulfillguard-mcp", "version": "0.1.0"},
+            "serverInfo": {"name": "fulfillguard-mcp", "version": "0.2.0"},
         }
     elif method == "ping":
         result = {}

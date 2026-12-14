@@ -167,6 +167,17 @@ def classify_fee_code(
     if norm_code in approved_set or any(c and c in combined for c in approved_set):
         return "accessorial"
 
+    if explicit_map:
+        # Substring fallback for prefixed/suffixed vendor strings (longest matching key wins).
+        matches: list[tuple[int, str]] = []
+        for key, cat in explicit_map.items():
+            norm_key = normalize_token(key)
+            if len(norm_key) >= 5 and norm_key in norm_code and cat in CANONICAL_FEE_CATEGORIES:
+                matches.append((len(norm_key), cat))
+        if matches:
+            matches.sort(reverse=True)
+            return matches[0][1]
+
     for category, keywords in FEE_CATEGORY_KEYWORDS:
         if any(kw in combined for kw in keywords):
             return category

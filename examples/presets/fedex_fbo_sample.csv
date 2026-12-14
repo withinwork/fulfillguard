@@ -1,0 +1,5 @@
+"Invoice Number","Invoice Date","Shipment Date","Original Customer Reference","Express or Ground Tracking ID","Service Type","Tracking ID Charge Description","Rated Weight Amount","Net Charge Amount"
+"FX-9001","NOV-30-2026","NOV-12-2026","#1003","794644790138","FedEx Ground","","1.4","6.20"
+"FX-9001","NOV-30-2026","NOV-14-2026","#1004","794644790139","FedEx Ground","","1.4","9.20"
+"FX-9001","NOV-30-2026","NOV-16-2026","#1005","794644790140","FedEx Home Delivery","Dimensional Weight","5.5","11.75"
+"FX-9001","NOV-30-2026","NOV-18-2026","#1006","794644790141","FedEx Ground","Service Credit","1.4"," -4.65"

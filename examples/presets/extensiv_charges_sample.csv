@@ -1,0 +1,6 @@
+Transaction ID,Invoice Number,Confirmed Date,Reference Number,Tracking Number,Charge Label,Notes,Quantity,Rate,Total Charge
+EX-501,INV-EX-77,2026-11-10,#1003,1ZEX1003,Small Parcel,Outbound label,1,6.20,6.20
+EX-502,INV-EX-77,2026-11-10,#1003,1ZEX1003,Small Parcel,Duplicate label line,1,6.20,6.20
+EX-503,INV-EX-77,2026-11-14,#1004,1ZEX1004,Outbound Order Fee,Rate drift on base pick,1,2.90,2.90
+EX-504,INV-EX-77,2026-11-20,,,Unapproved Admin Fee,Not in MSA schedule,1,45.00,45.00
+EX-505,INV-EX-77,2026-11-22,#1006,1ZEX1006,Outbound Order Fee,Clean base pick,1,2.50,2.50

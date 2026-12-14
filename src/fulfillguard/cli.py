@@ -24,6 +24,7 @@ from .loaders import (
 from .mapper import OpenAICompatibleMapper, infer_column_mapping
 from .mcp_server import run_stdio_server
 from .models import InvoiceLine, OrderRecord, RateCard, SkuSpec, StorageSnapshot
+from .presets import PRESETS, detect_preset, list_presets, resolve_preset_mapping
 from .reporter import (
     render_credit_memo_markdown,
     render_json_report,
@@ -34,12 +35,16 @@ from .reporter import (
 def _cmd_audit(args: argparse.Namespace) -> int:
     rate_card = load_rate_card(args.rate_card)
     mapping = load_mapping_spec(args.mapping) if args.mapping else None
-    lines, _ = load_invoice_csv(args.invoice, rate_card=rate_card, mapping=mapping)
+    lines, _ = load_invoice_csv(
+        args.invoice, rate_card=rate_card, mapping=mapping, preset=args.preset
+    )
     orders = load_orders_csv(args.orders) if args.orders else None
     skus = load_sku_catalog_csv(args.sku_catalog) if args.sku_catalog else None
     storage = load_storage_snapshots_csv(args.storage) if args.storage else None
     prior_lines = (
-        load_invoice_csv(args.prior_invoice, rate_card=rate_card, mapping=mapping)[0]
+        load_invoice_csv(
+            args.prior_invoice, rate_card=rate_card, mapping=mapping, preset=args.preset
+        )[0]
         if args.prior_invoice
         else None
     )
@@ -78,6 +83,16 @@ def _cmd_infer_map(args: argparse.Namespace) -> int:
     if args.llm:
         mapper = OpenAICompatibleMapper(base_url=args.base_url, model=args.model)
         spec = mapper.infer_mapping_with_llm(headers, sample_rows, schema_kind=args.kind)
+    elif args.kind == "invoice" and args.preset != "none":
+        if args.preset == "auto":
+            detected = detect_preset(headers)
+            spec = (
+                resolve_preset_mapping(detected.name, headers)
+                if detected is not None
+                else infer_column_mapping(headers, schema_kind="invoice")
+            )
+        else:
+            spec = resolve_preset_mapping(args.preset, headers)
     else:
         spec = infer_column_mapping(headers, schema_kind=args.kind)
 
@@ -92,6 +107,27 @@ def _cmd_infer_map(args: argparse.Namespace) -> int:
     if args.out:
         Path(args.out).write_text(text + "\n", encoding="utf-8")
     print(text)
+    return 0
+
+
+def _cmd_presets(args: argparse.Namespace) -> int:
+    presets = list_presets()
+    if args.json:
+        print(json.dumps([p.to_dict() for p in presets], indent=2))
+        return 0
+
+    lines = [
+        "# Built-in FulfillGuard Vendor Presets",
+        "",
+        "| Preset | Vendor | Kind | Default Dispute Window | Signature Headers |",
+        "| :--- | :--- | :--- | ---: | :--- |",
+    ]
+    for p in presets:
+        sigs = ", ".join(p.signature_headers)
+        lines.append(
+            f"| `{p.name}` | {p.display_name} | {p.kind} | {p.default_dispute_window_days}d | {sigs} |"
+        )
+    print("\n".join(lines))
     return 0
 
 
@@ -173,6 +209,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
+    preset_choices = ["auto", "none", *sorted(PRESETS.keys())]
+
     p_audit = sub.add_parser("audit", help="Audit a 3PL/carrier invoice CSV against a JSON rate card.")
     p_audit.add_argument("--rate-card", required=True, help="Path to JSON rate card file.")
     p_audit.add_argument("--invoice", required=True, help="Path to 3PL/carrier invoice CSV.")
@@ -181,6 +219,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_audit.add_argument("--storage", help="Optional daily storage snapshot CSV.")
     p_audit.add_argument("--prior-invoice", help="Optional prior period invoice CSV for cross-cycle duplicate detection.")
     p_audit.add_argument("--mapping", help="Optional explicit MappingSpec JSON file.")
+    p_audit.add_argument(
+        "--preset",
+        choices=preset_choices,
+        default="auto",
+        help="Built-in 3PL/carrier CSV preset (default: auto-detect).",
+    )
     p_audit.add_argument("--audit-date", help="Reference date YYYY-MM-DD for dispute deadline calculations.")
     p_audit.add_argument("--out-dir", help="Directory to write audit_report.json, dispute_evidence.csv, credit_memo.md.")
     p_audit.add_argument("--json", action="store_true", help="Print JSON output to stdout instead of Markdown.")
@@ -194,11 +238,21 @@ def build_parser() -> argparse.ArgumentParser:
     p_map = sub.add_parser("infer-map", help="Infer canonical column mapping from a raw CSV.")
     p_map.add_argument("--csv", required=True, help="Path to CSV file.")
     p_map.add_argument("--kind", choices=["invoice", "orders"], default="invoice")
+    p_map.add_argument(
+        "--preset",
+        choices=preset_choices,
+        default="auto",
+        help="Built-in vendor preset for invoice CSVs (default: auto-detect).",
+    )
     p_map.add_argument("--llm", action="store_true", help="Use OpenAI-compatible/Ollama LLM mapper.")
     p_map.add_argument("--base-url", help="Custom OpenAI-compatible API base URL.")
     p_map.add_argument("--model", help="Custom LLM model name.")
     p_map.add_argument("--out", help="Write generated MappingSpec JSON to file.")
     p_map.set_defaults(func=_cmd_infer_map)
+
+    p_presets = sub.add_parser("presets", help="List built-in 3PL and parcel carrier CSV presets.")
+    p_presets.add_argument("--json", action="store_true", help="Print preset schemas as JSON.")
+    p_presets.set_defaults(func=_cmd_presets)
 
     p_demo = sub.add_parser("demo", help="Run built-in 3PL audit demo on sample dataset.")
     p_demo.add_argument("--out-dir", help="Optional directory to save demo outputs.")

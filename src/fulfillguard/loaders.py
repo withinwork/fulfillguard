@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
@@ -19,6 +20,7 @@ from .models import (
     SkuSpec,
     StorageSnapshot,
 )
+from .presets import detect_preset, resolve_preset_mapping
 
 
 def parse_decimal(value: Any, default: Decimal | None = None) -> Decimal | None:
@@ -43,7 +45,7 @@ def parse_decimal(value: Any, default: Decimal | None = None) -> Decimal | None:
 
     for token in ("$", "€", "£", "USD", "EUR", "GBP", "CAD", "AUD", ","):
         text = text.replace(token, "")
-    text = text.strip()
+    text = re.sub(r"-\s+", "-", text.strip())
     if not text:
         return default
 
@@ -55,8 +57,37 @@ def parse_decimal(value: Any, default: Decimal | None = None) -> Decimal | None:
     return -parsed if negative else parsed
 
 
+def _parse_single_date(text: str) -> date | None:
+    """Attempt to parse a single date token across ISO, US slash, and FedEx MMM-DD-YYYY formats."""
+    cleaned = text.strip()
+    if not cleaned:
+        return None
+
+    iso_candidate = cleaned.replace("Z", "+00:00")
+    try:
+        return date.fromisoformat(iso_candidate[:10])
+    except ValueError:
+        pass
+
+    titled = cleaned[:11].title()
+    for fmt, length in (
+        ("%b-%d-%Y", 11),
+        ("%d-%b-%Y", 11),
+        ("%m/%d/%Y", 10),
+        ("%Y/%m/%d", 10),
+        ("%m-%d-%Y", 10),
+    ):
+        sample = titled[:length] if "%b" in fmt else cleaned[:length]
+        try:
+            return datetime.strptime(sample, fmt).date()
+        except ValueError:
+            continue
+
+    return None
+
+
 def parse_date(value: Any) -> date | None:
-    """Parse ISO dates, ISO datetimes, or common US/slash dates safely."""
+    """Parse ISO dates, ISO datetimes, FedEx MMM-DD-YYYY, US dates, or date ranges safely."""
     if value is None:
         return None
     if isinstance(value, date) and not isinstance(value, datetime):
@@ -65,21 +96,21 @@ def parse_date(value: Any) -> date | None:
         return value.date()
 
     text = str(value).strip()
-    if not text:
+    if not text or text.lower() in {"na", "n/a", "null", "none", "-"}:
         return None
 
-    # Handle ISO datetime strings (e.g. Shopify '2026-11-10 14:22:01 -0500' or '2026-11-10T14:22:01Z')
-    iso_candidate = text.replace("Z", "+00:00")
-    try:
-        return date.fromisoformat(iso_candidate[:10])
-    except ValueError:
-        pass
+    # Support date ranges such as ShipBob Charge For Date: "2026-11-01 - 2026-11-30" or "... to ..."
+    for sep in (" - ", " to ", " – "):
+        if sep in text:
+            parts = [p.strip() for p in text.split(sep) if p.strip()]
+            for part in reversed(parts):
+                parsed = _parse_single_date(part)
+                if parsed is not None:
+                    return parsed
 
-    for fmt in ("%m/%d/%Y", "%Y/%m/%d", "%m-%d-%Y", "%d-%b-%Y"):
-        try:
-            return datetime.strptime(text[:10], fmt).date()
-        except ValueError:
-            continue
+    direct = _parse_single_date(text)
+    if direct is not None:
+        return direct
 
     raise ValueError(f"Cannot parse date from {value!r}")
 
@@ -157,13 +188,26 @@ def load_invoice_csv(
     path: str | Path,
     rate_card: RateCard | None = None,
     mapping: MappingSpec | None = None,
+    preset: str = "auto",
 ) -> tuple[list[InvoiceLine], MappingSpec]:
     """Load and normalize a 3PL or carrier invoice CSV into InvoiceLine records."""
     with Path(path).open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         if not reader.fieldnames:
             raise ValueError(f"Invoice CSV has no headers: {path}")
-        spec = mapping or infer_column_mapping(reader.fieldnames, schema_kind="invoice")
+        if mapping is not None:
+            spec = mapping
+        elif preset.lower() == "none":
+            spec = infer_column_mapping(reader.fieldnames, schema_kind="invoice")
+        elif preset.lower() == "auto":
+            detected = detect_preset(reader.fieldnames)
+            spec = (
+                resolve_preset_mapping(detected.name, reader.fieldnames)
+                if detected is not None
+                else infer_column_mapping(reader.fieldnames, schema_kind="invoice")
+            )
+        else:
+            spec = resolve_preset_mapping(preset, reader.fieldnames)
         col = spec.column_map
         if "billed_amount" not in col:
             raise ValueError(
