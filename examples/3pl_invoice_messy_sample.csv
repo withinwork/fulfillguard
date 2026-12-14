@@ -1,0 +1,13 @@
+Row ID,Bill Date,Order #,Tracking No,Charge Code,Notes,Qty,Unit Cost,Total ($),Billable Weight
+INV-01,2026-11-30,#1001,,ORDER_FULFILLMENT,Order pick & pack 3 units,1,7.85,$7.85,
+INV-02,2026-11-30,#1002,,BASE_PICK,First unit pick,1,2.50,$2.50,
+INV-03,2026-11-30,#1003,1Z999AA101,PARCEL_SHIPPING,UPS Ground outbound,1,6.20,$6.20,1.4
+INV-04,2026-11-30,#1003,1Z999AA101,PARCEL_SHIPPING,UPS Ground outbound duplicate,1,6.20,$6.20,1.4
+INV-05,2026-11-30,#1004,,BASE_PICK,Rate drifted to 2.95,1,2.95,$2.95,
+INV-06,2026-11-30,#1005,1Z999AA105,DIM_CORR,UPS DIM weight adjustment,1,14.50,$14.50,6.0
+INV-07,2026-11-30,,,ACCT_MGMT_SURCHARGE,Uncontracted account admin fee,1,75.00,$75.00,
+INV-08,2026-11-30,,,PALLET_STORAGE,Monthly pallet storage billed at peak,22,18.00,$396.00,
+INV-09,2026-11-30,,,MONTHLY_MINIMUM,Minimum monthly order fee,1,500.00,$500.00,
+INV-10,2026-11-30,#1006,,BASE_PICK,First unit pick,1,2.50,$2.50,
+INV-11,2026-11-30,#1006,,PACK_FEE,Standard pack,1,0.35,$0.35,
+INV-12,2026-11-30,#1006,,KITTING_INSERT,Promotional card insert,1,0.25,$0.25,

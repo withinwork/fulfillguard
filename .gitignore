@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual environments & secrets
+.venv/
+venv/
+.env
+.env.*
+
+# Local audit outputs & sensitive merchant data
+audit_output/
+disputes_out/
+*.local.json
+*.local.csv
+!.github/

@@ -1,0 +1,24 @@
+{
+  "vendor_name": "NorthStar Fulfillment 3PL",
+  "currency": "USD",
+  "effective_from": "2026-01-01",
+  "effective_to": "2026-12-31",
+  "base_pick_fee": "2.50",
+  "extra_unit_pick_fee": "0.45",
+  "pack_fee_per_order": "0.35",
+  "storage_pallet_monthly_rate": "18.00",
+  "storage_billing_basis": "average_daily",
+  "minimum_monthly_fee": "500.00",
+  "min_monthly_orders_for_waiver": 5,
+  "dim_divisor": "139",
+  "packaging_tare_weight": "0.15",
+  "weight_unit": "lb",
+  "dim_weight_tolerance_pct": "0.05",
+  "shipping_tolerance_pct": "0.02",
+  "rate_tolerance_abs": "0.01",
+  "approved_accessorials": {
+    "kitting_insert": "0.25"
+  },
+  "dispute_window_days_3pl": 30,
+  "dispute_window_days_carrier": 180
+}

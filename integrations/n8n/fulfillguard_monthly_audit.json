@@ -1,0 +1,89 @@
+{
+  "name": "FulfillGuard — Monthly 3PL Invoice Audit & Slack Alert",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "months",
+              "triggerAtDayOfMonth": 2,
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger-1",
+      "name": "Monthly Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "command": "fulfillguard audit --rate-card {{ $env.FULFILLGUARD_RATE_CARD }} --invoice {{ $env.FULFILLGUARD_INVOICE_CSV }} --orders {{ $env.FULFILLGUARD_ORDERS_CSV }} --out-dir {{ $env.FULFILLGUARD_OUT_DIR }} --json"
+      },
+      "id": "exec-fulfillguard-1",
+      "name": "Run FulfillGuard Audit",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const report = JSON.parse($input.first().json.stdout);\nreturn [{ json: report }];"
+      },
+      "id": "parse-report-1",
+      "name": "Parse Audit JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ Number($json.summary.discrepancy_count) }}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        }
+      },
+      "id": "if-discrepancy-1",
+      "name": "Any Overcharges Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [940, 300]
+    },
+    {
+      "parameters": {
+        "channel": "={{ $env.SLACK_OPS_CHANNEL }}",
+        "text": "=FulfillGuard detected *{{ $json.summary.discrepancy_count }}* billing discrepancies for *{{ $json.vendor_name }}*.\nTotal Recoverable: *{{ $json.currency }} {{ $json.summary.total_recoverable }}* ({{ $json.summary.overcharge_rate_pct }}% of {{ $json.summary.total_billed }}).\nUrgent/Actionable: {{ $json.currency }} {{ $json.summary.urgent_recoverable }}.\nDispute CSV & Credit Memo saved to `{{ $env.FULFILLGUARD_OUT_DIR }}`."
+      },
+      "id": "slack-alert-1",
+      "name": "Notify Finance & Ops on Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1180, 220]
+    }
+  ],
+  "connections": {
+    "Monthly Schedule": {
+      "main": [[{ "node": "Run FulfillGuard Audit", "type": "main", "index": 0 }]]
+    },
+    "Run FulfillGuard Audit": {
+      "main": [[{ "node": "Parse Audit JSON", "type": "main", "index": 0 }]]
+    },
+    "Parse Audit JSON": {
+      "main": [[{ "node": "Any Overcharges Found?", "type": "main", "index": 0 }]]
+    },
+    "Any Overcharges Found?": {
+      "main": [[{ "node": "Notify Finance & Ops on Slack", "type": "main", "index": 0 }], []]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

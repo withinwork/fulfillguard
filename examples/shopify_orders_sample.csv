@@ -1,0 +1,8 @@
+Name,Fulfillment Status,Cancelled at,Lineitem quantity,Lineitem sku,Shipping,Order Weight
+#1001,fulfilled,,2,SKU-MUG,8.50,
+#1001,fulfilled,,1,SKU-LID,,
+#1002,unfulfilled,2026-11-12T10:00:00Z,1,SKU-MUG,,
+#1003,fulfilled,,1,SKU-MUG,6.20,
+#1004,fulfilled,,1,SKU-MUG,6.20,
+#1005,fulfilled,,1,SKU-LID,5.10,0.65
+#1006,fulfilled,,1,SKU-MUG,6.20,
