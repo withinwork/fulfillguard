@@ -34,6 +34,8 @@ FulfillGuard auto-detects (`--preset auto`, default) or explicitly loads presets
 | `fedex` | FedEx Billing Online (FBO) CSV | Quoted fields, `MMM-DD-YYYY` dates (`NOV-30-2026`), spaced negative credits (`" -4.65"`), `Service Type` fallback |
 | `ups` | UPS Billing Center (Headered CSV) | Multi-row per tracking number (`Transportation Charge`, `Fuel Surcharge`, `Residential Surcharge`, `Shipping Charge Correction`) without false duplicate flags |
 
+Using another 3PL (e.g., ShipMonk, Red Stag, Deposco) or regional carrier? **[Request a free CSV preset in Discussions →](https://github.com/withinwork/fulfillguard/discussions/1)**
+
 ```bash
 # List all built-in presets and signature headers
 fulfillguard presets
